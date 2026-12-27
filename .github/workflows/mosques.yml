@@ -1,0 +1,38 @@
+name: Mosques of Kuwait
+
+# mosques/kw.json changed: check it, and write the list the app downloads (mosques/v1). With a mistake in it the
+# run fails and names the line, and the phones keep what they have.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mosques/kw.json"
+      - "mosques/build.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mosques
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check and build
+        run: python mosques/build.py
+      - name: Publish what changed
+        run: |
+          git add mosques/v1
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Mosques of Kuwait $(date -u +%Y-%m-%d)"
+          git push
