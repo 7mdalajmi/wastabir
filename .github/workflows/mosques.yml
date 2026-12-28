@@ -8,6 +8,7 @@ on:
     paths:
       - "mosques/kw.json"
       - "mosques/build.py"
+      - "mosques/changes/**"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +24,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # what is on main by now: two changes agreed to at once wait for each other here
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

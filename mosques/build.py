@@ -7,6 +7,8 @@ kw.json holds `on`, the day the iqamas were taken on, and `list`, one mosque a l
     i its number (never given to another) · n its name · a its area · la, lo its place
     q its five iqamas, Fajr, Dhuhr, Asr, Maghrib, Isha: minutes after the adhan, "12:15" for a fixed time, or null
     x 1 when it is closed (left out otherwise)
+mosques/changes holds the iqamas worshippers reported and Hamad agreed to (reports.py), one file for a prayer of a mosque:
+they are laid over the list for as long as it still gives what it gave then. A later list with another iqama has its own way.
 A mistake stops the build and says which line it is on: the phones keep what they have.
 """
 import datetime as dt, hashlib, json, os, re, sys
@@ -14,6 +16,8 @@ import datetime as dt, hashlib, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE, OUT = os.path.join(HERE, "kw.json"), os.path.join(HERE, "v1")
 LIST, INDEX = os.path.join(OUT, "KW.json"), os.path.join(OUT, "index.json")
+CHANGES = os.path.join(HERE, "changes")
+PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 KEYS = {"i", "n", "a", "la", "lo", "q", "x"}
 
 
@@ -72,6 +76,25 @@ def problems(book, today):
     return out
 
 
+def applied(book, folder=None):
+    """The list with the changes he has agreed to laid over it, and what is wrong with them."""
+    folder, rows, wrong = folder or CHANGES, {r["i"]: dict(r, q=list(r["q"])) for r in book["list"]}, []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not name.endswith(".json"):
+            continue
+        try:
+            c = read(os.path.join(folder, name))
+            mosque, place, was, now = c["mosque"], PRAYERS.index(c["prayer"]), c["was"], c["now"]
+        except (KeyError, TypeError, ValueError):
+            wrong.append(f"changes/{name}: mosque, prayer, was and now are needed")
+            continue
+        if now is None or not is_iqama(now) or not is_iqama(was):
+            wrong.append(f"changes/{name}: was and now, each 0 to 90 minutes or \"12:15\"")
+        elif mosque in rows and rows[mosque]["q"][place] == was:
+            rows[mosque]["q"][place] = now
+    return {**book, "list": [rows[r["i"]] for r in book["list"]]}, wrong
+
+
 def compact(book):
     return json.dumps(book, ensure_ascii=False, separators=(",", ":"))
 
@@ -99,6 +122,8 @@ def build(fewer=False):
         print(f"line {e.lineno}, letter {e.colno}: {e.msg}. A comma or a bracket, most likely. Nothing was published.", file=sys.stderr)
         return False
     wrong = problems(book, dt.date.today())
+    if not wrong:
+        book, wrong = applied(book)
     old = (read(LIST) or {}).get("list") or []
     if old and len(book.get("list") or []) < len(old) * 0.9 and not fewer:
         wrong.append(f"list: {len(old)} mosques are now {len(book['list'])}. If that is meant: --fewer")

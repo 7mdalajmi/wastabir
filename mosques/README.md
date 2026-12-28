@@ -26,12 +26,20 @@
 
 يُستبدل `kw.json` كله من ملف المساجد الجديد، ويتغير `on` إلى يوم أخذ الإقامات. الملف نفسه لا يُرفع هنا.
 
+## بلاغات المصلين
+
+من يقف عند المسجد يرسل الإقامة الجديدة من التطبيق. إذا أرسل 3 أشخاص نفس الوقت خلال 30 يومًا يفتح `reports.py` طلبًا هنا (Pull request) باسم المسجد والوقتين. الموافقة Merge والرفض Close، من تطبيق GitHub أو من داخل التطبيق. لا ينزل شيء للأجهزة قبل الموافقة، والبلاغات تُعد من جديد بعد كل قرار.
+
+الموافَق عليه يُحفظ في `changes`. يبقى ما دام `kw.json` على الوقت القديم، وإذا جاء التحديث الشهري بوقت آخر أُخذ بالتحديث.
+
 ---
 
-What وَاصْطَبِرْ downloads to show the mosques of Kuwait and their iqamas. The app sends nothing: it reads `v1/index.json`
+What وَاصْطَبِرْ downloads to show the mosques of Kuwait and their iqamas. It reads `v1/index.json`
 when its mosques page opens, and `v1/KW.json` when the index names another one.
 
-- `kw.json`: the list, one mosque a line. The only file to edit.
+- `kw.json`: the list, one mosque a line. The only file to edit by hand.
+- `reports.py`, `reports.ckdb`, `changes/`: what worshippers report (CloudKit), and what was agreed to. A report is a
+  mosque's number, a prayer and minutes; no place and no name.
 - `build.py`: checks it and writes `v1`. A mistake stops it, and nothing is published.
 - `v1/index.json`: the day the iqamas were taken on, and the start of the list's SHA-256. The app keeps a list only when
   its own hash begins with it.
