@@ -1,0 +1,60 @@
+name: مصلى العيد
+
+# eid/kw.json changed, or the form was filled in after the ministry's announcement: check it, and write what the app
+# downloads (eid/v1). With a mistake in it the run fails and names the line, and the phones keep what they have.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "eid/kw.json"
+      - "eid/build.py"
+  workflow_dispatch:
+    inputs:
+      eid:
+        description: "العيد"
+        type: choice
+        options: ["عيد الفطر", "عيد الأضحى"]
+        required: true
+      time:
+        description: "وقت الصلاة كما أعلنته الأوقاف، مثل 6:19"
+        type: string
+        required: false
+      where:
+        description: "أين تُقام الصلاة؟"
+        type: choice
+        options: ["المصليات والمساجد", "المساجد فقط"]
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eid
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check and build
+        env:
+          EID: ${{ inputs.eid }}
+          TIME: ${{ inputs.time }}
+          WHERE: ${{ inputs.where }}
+        run: |
+          if [ -n "$EID" ]; then python eid/build.py --eid "$EID" --time "$TIME" --where "$WHERE"; else python eid/build.py; fi
+      - name: Publish what changed
+        run: |
+          git add eid/kw.json eid/v1
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Eid prayer in Kuwait $(date -u +%Y-%m-%d)"
+          git push
